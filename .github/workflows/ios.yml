@@ -1,4 +1,3 @@
-
 name: FLASH iPhone Build
 
 on:
@@ -18,17 +17,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Select Xcode
-        run: |
-          xcodebuild -version
+      - name: Check Xcode
+        run: xcodebuild -version
 
       - name: Install XcodeGen
-        run: |
-          brew install xcodegen
+        run: brew install xcodegen
 
       - name: Generate Xcode project
-        run: |
-          xcodegen generate
+        run: xcodegen generate
 
       - name: Build iPhone Simulator app
         run: |
