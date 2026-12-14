@@ -12,6 +12,11 @@ targets:
     platform: iOS
     sources:
       - path: Sources
+        excludes:
+          - KeyboardExtension/**
+    dependencies:
+      - target: FLASHKeyboard
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.flash.iphone
@@ -20,3 +25,18 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_KEY_CFBundleDisplayName: "FLASH 🌙"
         GENERATE_INFOPLIST_FILE: YES
+
+  FLASHKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Sources/KeyboardExtension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.flash.iphone.keyboard
+        PRODUCT_NAME: FLASHKeyboard
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_FILE: Sources/KeyboardExtension/Info.plist
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
