@@ -5,12 +5,13 @@ final class KeyboardViewController: UIInputViewController {
 
     private let rootStack = UIStackView()
     private var isNumberPad = false
+    private var isUppercase = false
 
-    private let backgroundColorHex = UIColor(
-        red: 0.96, green: 0.96, blue: 0.98, alpha: 1
+    private let keyboardBackground = UIColor(
+        red: 0.94, green: 0.94, blue: 0.96, alpha: 1
     )
 
-    private let sendColor = UIColor(
+    private let purple = UIColor(
         red: 0.42, green: 0.20, blue: 0.88, alpha: 1
     )
 
@@ -20,20 +21,14 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = backgroundColorHex
+        view.backgroundColor = keyboardBackground
         buildKeyboard()
     }
 
     private func buildKeyboard() {
-        rootStack.arrangedSubviews.forEach { item in
-            rootStack.removeArrangedSubview(item)
-            item.removeFromSuperview()
-        }
-
-        view.subviews.forEach { item in
-            if item !== rootStack {
-                item.removeFromSuperview()
-            }
+        rootStack.arrangedSubviews.forEach {
+            rootStack.removeArrangedSubview($0)
+            $0.removeFromSuperview()
         }
 
         rootStack.axis = .vertical
@@ -46,16 +41,16 @@ final class KeyboardViewController: UIInputViewController {
 
             NSLayoutConstraint.activate([
                 rootStack.leadingAnchor.constraint(
-                    equalTo: view.leadingAnchor, constant: 5
+                    equalTo: view.leadingAnchor, constant: 4
                 ),
                 rootStack.trailingAnchor.constraint(
-                    equalTo: view.trailingAnchor, constant: -5
+                    equalTo: view.trailingAnchor, constant: -4
                 ),
                 rootStack.topAnchor.constraint(
-                    equalTo: view.topAnchor, constant: 7
+                    equalTo: view.topAnchor, constant: 6
                 ),
                 rootStack.bottomAnchor.constraint(
-                    equalTo: view.bottomAnchor, constant: -7
+                    equalTo: view.bottomAnchor, constant: -6
                 )
             ])
         }
@@ -71,22 +66,20 @@ final class KeyboardViewController: UIInputViewController {
         _ title: String,
         color: UIColor = .white,
         textColor: UIColor = .darkGray,
+        fontSize: CGFloat = 20,
         action: @escaping () -> Void
     ) -> UIButton {
         let button = UIButton(type: .system)
         button.setTitle(title, for: .normal)
-
-        let isSend = title == "SEND"
-        button.titleLabel?.font = .systemFont(
-            ofSize: isSend ? 17 : 20,
-            weight: isSend ? .bold : .regular
-        )
-
         button.setTitleColor(textColor, for: .normal)
         button.backgroundColor = color
+        button.titleLabel?.font = .systemFont(
+            ofSize: fontSize,
+            weight: .regular
+        )
         button.layer.cornerRadius = 6
         button.layer.shadowColor = UIColor.black.cgColor
-        button.layer.shadowOpacity = 0.08
+        button.layer.shadowOpacity = 0.07
         button.layer.shadowRadius = 1
         button.layer.shadowOffset = CGSize(width: 0, height: 1)
 
@@ -100,124 +93,108 @@ final class KeyboardViewController: UIInputViewController {
 
     private func addRow(
         _ buttons: [UIButton],
-        heights: CGFloat = 42
+        height: CGFloat = 43
     ) {
         let row = UIStackView(arrangedSubviews: buttons)
         row.axis = .horizontal
-        row.spacing = 5
+        row.spacing = 4
         row.distribution = .fillEqually
         row.heightAnchor.constraint(
-            equalToConstant: heights
+            equalToConstant: height
         ).isActive = true
 
         rootStack.addArrangedSubview(row)
     }
 
     private func buildLetters() {
-        let firstRow = "qwertyuiop".map { String($0) }
-        let secondRow = "asdfghjkl".map { String($0) }
-        let thirdRow = "zxcvbnm".map { String($0) }
+        let firstRow = "qwertyuiop".map(String.init)
+        let secondRow = "asdfghjkl".map(String.init)
+        let thirdRow = "zxcvbnm".map(String.init)
 
-        let rows: [[String]] = [
-            firstRow,
-            secondRow,
-            thirdRow
-        ]
-
-        for (index, letters) in rows.enumerated() {
-            var buttons: [UIButton] = []
-
-            if index == 2 {
-                let shift = makeKey(
-                    "⇧", color: secondaryKeyColor
-                ) {
-                    // Shift is a visual placeholder for now.
+        for letters in [firstRow, secondRow] {
+            let keys = letters.map { letter in
+                makeKey(displayLetter(letter)) {
+                    self.textDocumentProxy.insertText(
+                        self.actualLetter(letter)
+                    )
                 }
-                buttons.append(shift)
             }
-
-            for letter in letters {
-                let key = makeKey(letter) {
-                    self.textDocumentProxy.insertText(letter)
-                }
-                buttons.append(key)
-            }
-
-            if index == 2 {
-                let delete = makeKey(
-                    "⌫", color: secondaryKeyColor
-                ) {
-                    self.textDocumentProxy.deleteBackward()
-                }
-                buttons.append(delete)
-            }
-
-            addRow(buttons, heights: 43)
+            addRow(keys)
         }
 
-        let switchKey = makeKey(
-            "123", color: secondaryKeyColor
+        let shiftKey = makeKey(
+            isUppercase ? "⬆︎" : "⇧",
+            color: secondaryKeyColor
+        ) {
+            self.isUppercase.toggle()
+            self.buildKeyboard()
+        }
+
+        let letterKeys = thirdRow.map { letter in
+            makeKey(displayLetter(letter)) {
+                self.textDocumentProxy.insertText(
+                    self.actualLetter(letter)
+                )
+            }
+        }
+
+        let deleteKey = makeKey(
+            "⌫",
+            color: secondaryKeyColor
+        ) {
+            self.textDocumentProxy.deleteBackward()
+        }
+
+        addRow([shiftKey] + letterKeys + [deleteKey])
+
+        let numberKey = makeKey(
+            "123",
+            color: secondaryKeyColor,
+            fontSize: 16
         ) {
             self.isNumberPad = true
             self.buildKeyboard()
         }
 
-        let spaceKey = makeKey("space") {
+        let spaceKey = makeKey(
+            "English (US)",
+            color: .white,
+            fontSize: 14
+        ) {
             self.textDocumentProxy.insertText(" ")
         }
 
-        let sendKey = makeKey(
-            "SEND", color: sendColor, textColor: .white
+        let returnKey = makeKey(
+            "return",
+            color: secondaryKeyColor,
+            fontSize: 15
         ) {
             self.textDocumentProxy.insertText("\n")
         }
 
-        addRow(
-            [switchKey, spaceKey, sendKey],
-            heights: 45
-        )
+        addRow([numberKey, spaceKey, returnKey], height: 45)
     }
 
     private func buildNumberPad() {
-        let content = UIStackView()
-        content.axis = .horizontal
-        content.spacing = 6
-        content.distribution = .fillEqually
-
-        let left = UIStackView()
-        left.axis = .vertical
-        left.spacing = 5
-        left.distribution = .fillEqually
-
-        let numberRows: [[String]] = [
+        let rows: [[String]] = [
             ["1", "2", "3"],
             ["4", "5", "6"],
             ["7", "8", "9"]
         ]
 
-        for numbers in numberRows {
-            let row = UIStackView()
-            row.axis = .horizontal
-            row.spacing = 5
-            row.distribution = .fillEqually
-
-            for number in numbers {
-                let key = makeKey(number) {
+        for numbers in rows {
+            let keys = numbers.map { number in
+                makeKey(number) {
                     self.textDocumentProxy.insertText(number)
                 }
-                row.addArrangedSubview(key)
             }
-
-            left.addArrangedSubview(row)
+            addRow(keys)
         }
 
-        let bottom = UIStackView()
-        bottom.axis = .horizontal
-        bottom.spacing = 5
-        bottom.distribution = .fillEqually
-
         let abcKey = makeKey(
-            "ABC", color: secondaryKeyColor
+            "ABC",
+            color: secondaryKeyColor,
+            fontSize: 16
         ) {
             self.isNumberPad = false
             self.buildKeyboard()
@@ -227,39 +204,46 @@ final class KeyboardViewController: UIInputViewController {
             self.textDocumentProxy.insertText("0")
         }
 
-        let spaceKey = makeKey("space") {
-            self.textDocumentProxy.insertText(" ")
-        }
-
-        bottom.addArrangedSubview(abcKey)
-        bottom.addArrangedSubview(zeroKey)
-        bottom.addArrangedSubview(spaceKey)
-
-        left.addArrangedSubview(bottom)
-        content.addArrangedSubview(left)
-
-        let right = UIStackView()
-        right.axis = .vertical
-        right.spacing = 5
-        right.distribution = .fillEqually
-
         let deleteKey = makeKey(
-            "⌫", color: secondaryKeyColor
+            "⌫",
+            color: secondaryKeyColor
         ) {
             self.textDocumentProxy.deleteBackward()
         }
 
-        right.addArrangedSubview(deleteKey)
+        addRow([abcKey, zeroKey, deleteKey])
 
-        let sendKey = makeKey(
-            "SEND", color: sendColor, textColor: .white
+        let symbolsKey = makeKey(
+            "#+=",
+            color: secondaryKeyColor,
+            fontSize: 16
+        ) {
+            // Symbol layout can be added later.
+        }
+
+        let spaceKey = makeKey(
+            "space",
+            fontSize: 15
+        ) {
+            self.textDocumentProxy.insertText(" ")
+        }
+
+        let returnKey = makeKey(
+            "return",
+            color: secondaryKeyColor,
+            fontSize: 15
         ) {
             self.textDocumentProxy.insertText("\n")
         }
 
-        right.addArrangedSubview(sendKey)
-        content.addArrangedSubview(right)
+        addRow([symbolsKey, spaceKey, returnKey], height: 45)
+    }
 
-        rootStack.addArrangedSubview(content)
+    private func displayLetter(_ letter: String) -> String {
+        isUppercase ? letter.uppercased() : letter
+    }
+
+    private func actualLetter(_ letter: String) -> String {
+        isUppercase ? letter.uppercased() : letter
     }
 }
