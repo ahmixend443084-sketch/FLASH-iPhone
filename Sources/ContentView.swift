@@ -1,5 +1,8 @@
 
+
 import SwiftUI
+
+private let flashGroupID = "group.com.flash.iphone"
 
 struct ContentView: View {
     @State private var autoDrop = false
@@ -9,6 +12,10 @@ struct ContentView: View {
 
     private let purple = Color(red: 0.60, green: 0.30, blue: 1.0)
     private let bg = Color(red: 0.055, green: 0.035, blue: 0.11)
+
+    private var sharedDefaults: UserDefaults? {
+        UserDefaults(suiteName: flashGroupID)
+    }
 
     var body: some View {
         ZStack {
@@ -34,6 +41,28 @@ struct ContentView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .onAppear {
+            loadSettings()
+        }
+        .onChange(of: autoDrop) { _ in saveSettings() }
+        .onChange(of: quantity) { _ in saveSettings() }
+        .onChange(of: delay) { _ in saveSettings() }
+    }
+
+    private func loadSettings() {
+        guard let defaults = sharedDefaults else { return }
+        autoDrop = defaults.bool(forKey: "autoDrop")
+        quantity = max(1, min(10, defaults.integer(forKey: "quantity") == 0
+            ? 3 : defaults.integer(forKey: "quantity")))
+        delay = max(0, min(1000, defaults.integer(forKey: "delay") == 0
+            ? 100 : defaults.integer(forKey: "delay")))
+    }
+
+    private func saveSettings() {
+        guard let defaults = sharedDefaults else { return }
+        defaults.set(autoDrop, forKey: "autoDrop")
+        defaults.set(quantity, forKey: "quantity")
+        defaults.set(delay, forKey: "delay")
     }
 
     private var header: some View {
@@ -232,14 +261,14 @@ struct ContentView: View {
                     Text("Set Sending Position")
                         .font(.system(size: 14, weight: .semibold))
 
-                    Text("Automatic screen tapping is not available to ordinary iOS apps.")
+                    Text("iOS keyboard extensions cannot tap arbitrary screen positions.")
                         .font(.system(size: 11))
                         .foregroundStyle(.white.opacity(0.58))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
-            Text("Position setup is a design placeholder.")
+            Text("Position setup is not connected yet.")
                 .font(.system(size: 10))
                 .foregroundStyle(.white.opacity(0.42))
         }
@@ -258,7 +287,7 @@ struct ContentView: View {
                 Text("Interface Ready")
                     .font(.system(size: 14, weight: .bold))
 
-                Text("Sending integration not connected")
+                Text("Keyboard integration still in progress")
                     .font(.system(size: 11))
                     .foregroundStyle(.white.opacity(0.55))
             }
@@ -306,7 +335,9 @@ struct ContentView: View {
                 Text(title)
                     .font(.system(size: 10, weight: .medium))
             }
-            .foregroundStyle(selectedTab == index ? purple : .white.opacity(0.45))
+            .foregroundStyle(
+                selectedTab == index ? purple : .white.opacity(0.45)
+            )
         }
         .buttonStyle(.plain)
     }
